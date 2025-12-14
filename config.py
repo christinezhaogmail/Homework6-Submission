@@ -43,7 +43,7 @@ class Config:
     LOG_RETENTION = os.getenv("LOG_RETENTION", "7 days")
 
     # Tool settings
-    ARXIV_MAX_RESULTS = int(os.getenv("ARXIV_MAX_RESULTS", "10"))
+    ARXIV_MAX_RESULTS = int(os.getenv("ARXIV_MAX_RESULTS", "3"))
 
     @classmethod
     def ensure_directories(cls):

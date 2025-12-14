@@ -11,13 +11,13 @@ from loguru import logger
 
 
 @tool
-def search_arxiv(query: str, limit: int = 10) -> str:
+def search_arxiv(query: str, limit: int = 3) -> str:
     """
     Search arXiv for scientific papers and return summaries.
 
     Args:
         query: The search query string
-        limit: Maximum number of results to return (default: 10)
+        limit: Maximum number of results to return (default: 3, configurable via ARXIV_MAX_RESULTS)
 
     Returns:
         A formatted string with paper titles and summaries

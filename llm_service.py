@@ -7,6 +7,7 @@ import json
 from typing import Dict, Any, Optional
 import requests
 from loguru import logger
+from config import Config
 
 
 class LLMService:
@@ -35,7 +36,10 @@ class LLMService:
         Returns:
             The system prompt string
         """
-        return """You are a helpful AI assistant with access to tools. You can help users with:
+        # Get the arxiv limit from config
+        arxiv_limit = Config.ARXIV_MAX_RESULTS
+
+        return f"""You are a helpful AI assistant with access to tools. You can help users with:
 1. Searching scientific papers on arXiv
 2. Performing mathematical calculations
 
@@ -45,21 +49,21 @@ When a user asks a question:
 - For general conversation or questions that don't require tools, respond normally with text.
 
 Function call format (respond ONLY with the JSON, no additional text):
-{"function": "search_arxiv", "arguments": {"query": "your search query", "limit": 10}}
-{"function": "calculate", "arguments": {"expression": "mathematical expression"}}
+{{"function": "search_arxiv", "arguments": {{"query": "your search query", "limit": {arxiv_limit}}}}}
+{{"function": "calculate", "arguments": {{"expression": "mathematical expression"}}}}
 
 Examples:
 User: "What is quantum entanglement?"
-Response: {"function": "search_arxiv", "arguments": {"query": "quantum entanglement", "limit": 10}}
+Response: {{"function": "search_arxiv", "arguments": {{"query": "quantum entanglement", "limit": {arxiv_limit}}}}}
 
 User: "What is 25 multiplied by 4?"
-Response: {"function": "calculate", "arguments": {"expression": "25*4"}}
+Response: {{"function": "calculate", "arguments": {{"expression": "25*4"}}}}
 
 User: "Hello, how are you?"
 Response: Hello! I'm doing well, thank you for asking. How can I help you today?
 
 Important rules:
-- For research/scientific questions, use search_arxiv
+- For research/scientific questions, use search_arxiv with limit={arxiv_limit}
 - For math problems, use calculate
 - For general chat, respond normally
 - When using a function, respond ONLY with the JSON, nothing else

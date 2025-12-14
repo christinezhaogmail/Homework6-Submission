@@ -14,7 +14,10 @@ An intelligent voice-enabled AI agent that can listen to user queries, process t
   - pyttsx3 (cross-platform)
   - **CosyVoice** (high-quality neural TTS, GPU-accelerated)
 - **FastAPI Backend**: RESTful API for all agent operations
-- **Streamlit Frontend**: Interactive web interface
+- **Streamlit Frontend**: Interactive web interface with **full voice I/O**
+  - **Audio Input**: `st.audio_input()` for voice queries
+  - **Audio Output**: `st.audio()` for spoken responses
+  - **Seamless text/voice mixing**
 - **GPU Support**: Full CUDA support with PyTorch for deployment on NVIDIA GPUs
 - **Comprehensive Logging**: Detailed logs for debugging and analysis
 - **Error Handling**: Graceful handling of edge cases (e.g., division by zero)
@@ -120,8 +123,20 @@ streamlit run frontend.py
 Access the web interface at: `http://localhost:8501`
 
 The Streamlit app can run in two modes:
-1. **Local Mode**: Direct processing without API (default)
+1. **Local Mode**: Direct processing without API (default) - **Supports voice I/O**
 2. **API Mode**: Uses FastAPI backend (requires backend.py to be running)
+
+#### 🎙️ Using Voice Features in Streamlit
+
+Enable voice interaction in the Streamlit interface:
+
+1. **Open the app**: `streamlit run frontend.py`
+2. **Enable Voice Mode**: Check "Enable Voice Mode" in the sidebar
+3. **Record audio**: Click the 🎤 microphone button to record your question
+4. **Get audio response**: Hear the response with automatic audio playback
+5. **Choose TTS backend**: Select system (fastest), pyttsx3, or cosyvoice
+
+See [VOICE_UI_GUIDE.md](VOICE_UI_GUIDE.md) for detailed voice UI documentation.
 
 ### Option 3: Run with FastAPI Backend + Streamlit
 
