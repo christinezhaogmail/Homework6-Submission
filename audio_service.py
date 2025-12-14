@@ -332,10 +332,22 @@ class TextToSpeechService:
                 result_path = self.cosyvoice.synthesize(text, output_path=output_path)
                 return result_path is not None
 
-            elif self.backend == "pyttsx3" and self.engine:
-                self.engine.save_to_file(text, output_path)
-                self.engine.runAndWait()
-                return True
+            elif self.backend == "pyttsx3":
+                # pyttsx3's save_to_file doesn't work properly on macOS
+                # Use the system 'say' command instead for file generation on macOS
+                if os.name == "posix":
+                    # macOS - use 'say' command to generate audio file
+                    subprocess.run(["say", "-o", output_path, "--data-format=LEI16@22050", text], check=True)
+                    logger.info(f"Audio file generated successfully with 'say' command: {output_path}")
+                    return True
+                elif self.engine:
+                    # Windows/Linux - use pyttsx3
+                    self.engine.save_to_file(text, output_path)
+                    self.engine.runAndWait()
+                    return True
+                else:
+                    logger.warning("pyttsx3 engine not initialized")
+                    return False
 
             elif self.backend == "system" and os.name == "posix":
                 # Use macOS 'say' command with file output

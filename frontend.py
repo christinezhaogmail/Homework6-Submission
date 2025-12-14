@@ -42,8 +42,6 @@ if 'last_audio_response' not in st.session_state:
     st.session_state.last_audio_response = None
 if 'processing_query' not in st.session_state:
     st.session_state.processing_query = False
-if 'last_audio_input_id' not in st.session_state:
-    st.session_state.last_audio_input_id = None
 
 
 def init_services():
@@ -333,95 +331,89 @@ for msg in st.session_state.messages:
 if st.session_state.voice_mode and not st.session_state.use_api:
     st.subheader("🎤 Voice Input")
 
-    audio_input = st.audio_input("Record your question", key="audio_input")
+    # Use query_count as part of the key to reset the widget after each query
+    audio_input = st.audio_input("Record your question", key=f"audio_input_{st.session_state.query_count}")
 
-    if audio_input is not None:
-        # Create unique ID for this audio input
-        audio_id = f"{audio_input.size}_{audio_input.name}"
+    if audio_input is not None and not st.session_state.processing_query:
+        with st.spinner("Transcribing audio..."):
+            # Read audio bytes
+            audio_bytes = audio_input.read()
 
-        # Only process if this is a new audio input
-        if audio_id != st.session_state.last_audio_input_id and not st.session_state.processing_query:
-            st.session_state.last_audio_input_id = audio_id
+            # Transcribe
+            transcription = transcribe_audio(audio_bytes)
 
-            with st.spinner("Transcribing audio..."):
-                # Read audio bytes
-                audio_bytes = audio_input.read()
+            if transcription:
+                st.success(f"✅ Transcribed: {transcription}")
 
-                # Transcribe
-                transcription = transcribe_audio(audio_bytes)
+                # Set processing flag to prevent reprocessing
+                st.session_state.processing_query = True
 
-                if transcription:
-                    st.success(f"✅ Transcribed: {transcription}")
+                # Add to messages and process immediately
+                st.session_state.messages.append({
+                    "role": "user",
+                    "content": transcription,
+                    "timestamp": datetime.now().isoformat()
+                })
 
-                    # Set processing flag to prevent reprocessing
-                    st.session_state.processing_query = True
+                # Process the query
+                with st.chat_message("assistant"):
+                    with st.spinner("Thinking..."):
+                        # Query based on mode
+                        if st.session_state.use_api:
+                            response = query_api(transcription, api_url if 'api_url' in locals() else "http://localhost:8000")
+                        else:
+                            response = query_local(transcription)
 
-                    # Add to messages and process immediately
-                    st.session_state.messages.append({
-                        "role": "user",
-                        "content": transcription,
-                        "timestamp": datetime.now().isoformat()
-                    })
+                        # Display response
+                        response_text = response.get('response_text', 'No response')
+                        st.markdown(response_text)
 
-                    # Process the query
-                    with st.chat_message("assistant"):
-                        with st.spinner("Thinking..."):
-                            # Query based on mode
-                            if st.session_state.use_api:
-                                response = query_api(transcription, api_url if 'api_url' in locals() else "http://localhost:8000")
-                            else:
-                                response = query_local(transcription)
+                        # Generate audio response if voice mode is enabled
+                        audio_path = None
+                        if st.session_state.voice_mode:
+                            with st.spinner("Generating audio..."):
+                                audio_path = generate_audio_response(response_text)
 
-                            # Display response
-                            response_text = response.get('response_text', 'No response')
-                            st.markdown(response_text)
+                                if audio_path and os.path.exists(audio_path):
+                                    st.success("🔊 Audio response generated")
+                                    # Play the audio
+                                    with open(audio_path, "rb") as audio_file:
+                                        st.audio(audio_file.read(), format="audio/wav")
+                                else:
+                                    st.warning("Could not generate audio response")
 
-                            # Generate audio response if voice mode is enabled
-                            audio_path = None
-                            if st.session_state.voice_mode:
-                                with st.spinner("Generating audio..."):
-                                    audio_path = generate_audio_response(response_text)
+                        # Show details
+                        if response.get('success'):
+                            details = format_response_details(response)
 
-                                    if audio_path and os.path.exists(audio_path):
-                                        st.success("🔊 Audio response generated")
-                                        # Play the audio
-                                        with open(audio_path, "rb") as audio_file:
-                                            st.audio(audio_file.read(), format="audio/wav")
-                                    else:
-                                        st.warning("Could not generate audio response")
+                            # Show details expander
+                            with st.expander("📋 Details"):
+                                st.markdown(details)
 
-                            # Show details
-                            if response.get('success'):
-                                details = format_response_details(response)
+                            # Show raw LLM output expander
+                            with st.expander("🔍 Raw LLM Output"):
+                                st.code(response.get('raw_llm_output', ''), language='json')
 
-                                # Show details expander
-                                with st.expander("📋 Details"):
-                                    st.markdown(details)
+                # Add assistant message to history
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": response_text,
+                    "details": format_response_details(response) if response.get('success') else None,
+                    "raw_llm_output": response.get('raw_llm_output', ''),
+                    "audio_path": audio_path,
+                    "timestamp": datetime.now().isoformat()
+                })
 
-                                # Show raw LLM output expander
-                                with st.expander("🔍 Raw LLM Output"):
-                                    st.code(response.get('raw_llm_output', ''), language='json')
+                # Increment query count
+                st.session_state.query_count += 1
 
-                    # Add assistant message to history
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": response_text,
-                        "details": format_response_details(response) if response.get('success') else None,
-                        "raw_llm_output": response.get('raw_llm_output', ''),
-                        "audio_path": audio_path,
-                        "timestamp": datetime.now().isoformat()
-                    })
+                # Reset processing flag
+                st.session_state.processing_query = False
 
-                    # Increment query count
-                    st.session_state.query_count += 1
-
-                    # Reset processing flag
-                    st.session_state.processing_query = False
-
-                    # Rerun to update UI
-                    st.rerun()
-                else:
-                    st.error("Failed to transcribe audio")
+                # Rerun to update UI
+                st.rerun()
+            else:
+                st.error("Failed to transcribe audio")
 
 st.divider()
 

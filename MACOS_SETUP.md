@@ -77,22 +77,45 @@ pip install torch torchaudio
 
 ### Issue 3: pyttsx3 Not Working
 
-**Error**: TTS not producing audio
+**Error**: TTS not producing audio or "name 'objc' is not defined"
 
-**Solution**: macOS has built-in TTS (the `say` command). The app uses this by default.
+**Solution**: This was caused by a bug in pyttsx3 version 2.90. Upgrade to 2.99 or later:
 
-Test it:
 ```bash
-say "Hello, this is a test"
+pip install --upgrade pyttsx3
 ```
 
-If you want to use pyttsx3:
+The requirements.txt has been updated to use `pyttsx3>=2.99`, which includes the fix.
+
+**Note on pyttsx3 Audio Files on macOS**:
+When you select pyttsx3 in the Streamlit UI, the app automatically uses the macOS `say` command to generate audio files for playback. This is because pyttsx3's `save_to_file()` method doesn't work properly on macOS. The `say` command provides high-quality audio output and works perfectly with the Streamlit audio player.
+
+For the best experience on macOS, you can use either:
+- **system**: Uses macOS `say` command (fastest, recommended)
+- **pyttsx3**: Also uses `say` for file generation on macOS (same quality)
+
+You can select the TTS backend in the Streamlit UI sidebar.
+
+### Issue 4: CosyVoice Dependencies (pynini/WeTextProcessing)
+
+**Error**: `Failed building wheel for pynini` or `No module named 'hyperpyyaml'`
+
+**Solution**: CosyVoice dependencies are **not needed on macOS**. They're only for GPU deployment.
+
+For macOS development:
 ```bash
-pip install pyttsx3
-brew install espeak
+# Use system TTS (faster and works great)
+export TTS_BACKEND=system
+
+# The warning is harmless - just ignore it
+# CosyVoice will work on GPU deployment
 ```
 
-### Issue 4: Whisper Model Download
+The error occurs because `pynini` requires OpenFST C++ library, which is difficult to install on macOS M3.
+
+**Recommended**: Use system TTS on macOS, CosyVoice on GPU.
+
+### Issue 5: Whisper Model Download
 
 **Error**: Slow download or timeout when loading Whisper
 
